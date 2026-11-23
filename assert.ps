@@ -1,10 +1,11 @@
 
 (index.ps) stealfile
-
-0 dict begin
-
 /ps-package-assert (1.0.0) def
 
+/ps-assert 0 dict dup begin
+
+%------
+% Декоративные константы и функции
 /black   (\033[30m) def
 /red     (\033[31m) def
 /green   (\033[32m) def
@@ -22,12 +23,149 @@
 /checkmark (\342\210\232) def 
 /beep (\342\200\242) def  
 /crossmark ( ) def  
-
-/level 0 def
+%systemdict /pstack get ==
+userdict /pstack [/cyan load /print cvx /systemdict cvx /pstack /get cvx /exec cvx /reset load /print cvx] cvx bind put
 
 /ident {
-	1 1 level {pop ( ) print} for
+	1 1 title-level {pop ( ) print} for
 } def
+
+%переменные для отступов и нумерации
+/title-level 0 def
+/title-index 0 def
+/title-prefix () def
+
+% Логические функции
+
+% [arr1 arr2] -> bool
+/array-eq {
+    2 dict begin
+        /a2 exch def
+        /a1 exch def
+        
+        % 1. Проверяем, что оба операнда являются массивами
+        a1 type /arraytype eq
+        a2 type /arraytype eq and {
+            
+            % 2. Проверяем равенство длин
+            a1 length a2 length eq {
+                /result true def
+                
+                % 3. Поэлементный перебор без рекурсии
+                0 1 a1 length 1 sub {
+                    /i exch def
+                    a1 i get a2 i get eq not { 
+                        /result false def 
+                        exit 
+                    } if
+                } for
+                result
+            } {
+                false
+            } ifelse
+            
+        } {
+            false
+        } ifelse
+    end
+} bind def
+
+% deep-eq: рекурсивное сравнение любых объектов PostScript по значению
+% Сигнатура: [ any1 any2 -> bool ]
+/deep-eq {
+    count 2 lt {
+        /deep-eq errordict /stackunderflow get exec
+    } if
+
+    % Быстрая проверка на идентичность ссылок / примитивов
+    2 copy eq {
+        % Дополнительная защита: в PS (abc) /abc eq == true, но типы у них разные
+        2 copy type exch type eq {
+            pop pop true
+        } {
+            pop pop false
+        } ifelse
+    } {
+        % Проверяем совпадение типов
+        2 copy type exch type ne {
+            pop pop false
+        } {
+            dup type
+            dup /arraytype eq 1 index /packedarraytype eq or {
+                pop
+                % Проверка совпадения флага исполняемости (xcheck)
+                2 copy xcheck exch xcheck ne {
+                    pop pop false
+                } {
+                    _array-deep-eq
+                } ifelse
+            } {
+                /dicttype eq {
+                    _dict-deep-eq
+                } {
+                    % Для всех остальных типов (числа, строки, булевы, null)
+                    % раз базовый eq уже вернул false — объекты не равны
+                    pop pop false
+                } ifelse
+            } ifelse
+        } ifelse
+    } ifelse
+} def
+
+% Внутреннее поэлементное сравнение двух массивов одного типа
+% [ arr1 arr2 -> bool ]
+/_array-deep-eq {
+    2 copy length exch length ne {
+        pop pop false
+    } {
+        4 dict begin
+            /b exch def
+            /a exch def
+            /res true def
+            0 1 a length 1 sub {
+                /i exch def
+                a i get b i get deep-eq not {
+                    /res false def
+                    exit
+                } if
+            } for
+            res
+        end
+    } ifelse
+} def
+
+% Внутреннее сравнение двух словарей
+% [ dict1 dict2 -> bool ]
+/_dict-deep-eq {
+    2 copy length exch length ne {
+        pop pop false
+    } {
+        3 dict begin
+            /b exch def
+            /a exch def
+            /res true def
+            a {
+                % stack: key val_a
+                b 2 index known not {
+                    pop pop
+                    /res false def
+                    exit
+                } if
+                exch b exch get % stack: val_a val_b
+                deep-eq not {
+                    /res false def
+                    exit
+                } if
+            } forall
+            res
+        end
+    } ifelse
+} def
+
+
+
+%=====================
+%Публичный интерфейс
 
 %[title, message, ok]
 /assert {
@@ -40,6 +178,7 @@
 		() =
 	}
 	{
+		%[title, message]
 		crossmark red cprint
 		( ) print
 		exch
@@ -57,41 +196,135 @@
 	reset print
 } def
 
-%[title, message, actual, expected]
+%[title, message, expected, actual]
 /equal {
+	{eq} ( == ) _compare
+} def
+
+%[title, message, expected, actual]
+/array-equal {
+	{array-eq} ( == ) _compare
+} def
+
+%[title, message, expected, actual]
+/deep-equal {
+	{deep-eq} ( == ) _compare
+} def
+
+%[title, message, expected, actual, comparator, sign]
+/_compare {
 	2 dict begin
-		/expected exch def
+		/sign-string exch def
+		/comparator exch def
+		2 copy comparator
+		/ok exch def
+		any-to-string
 		/actual exch def
+		any-to-string
+		/expected exch def
 		/message exch def
 		
 		[
 			message
 			( )
 			red actual any-to-string reset
-			( == )
+			sign-string
 			green expected any-to-string reset
 		]
 		()
 		join
-		actual expected eq
+		ok
 		assert
 	end
 } def
 
-%Title, ident
+% throw: проверка генерации ожидаемой ошибки с изоляцией стеков и автосообщением
+% Сигнатура: [ (Заголовок) (Префикс сообщения ) /expected_error /expected_cmd { proc } -> - ]
+/throw {
+    count 5 lt {
+        /throw errordict /stackunderflow get exec
+    } if
+    dup type /arraytype eq 1 index xcheck and not {
+        /throw errordict /typecheck get exec
+    } if
+    1 index type /nametype eq not {
+        /throw errordict /typecheck get exec
+    } if
+    2 index type /nametype eq not {
+        /throw errordict /typecheck get exec
+    } if
+    3 index type /stringtype eq not {
+        /throw errordict /typecheck get exec
+    } if
+    7 dict begin
+        /proc exch def
+        /exp-cmd exch def
+        /exp-err exch def
+        /prefix exch def
+
+        % Сохраняем оба стека напрямую в словарь ps-assert, чтобы не зависеть от dictstack
+        ps-assert /saved-dstack save-dstack put
+        save-ostack ps-assert exch /saved-ostack exch 
+		
+		cyan print (Stack:) = pstack reset print
+		put
+
+        { proc } stopped {
+            /actual-err $error /errorname get def
+            /actual-cmd $error /command get def
+
+            % Нормализуем actual-cmd, если упал системный оператор
+            actual-cmd type /operatortype eq {
+                /actual-cmd actual-cmd any-to-string cvn def
+            } if
+
+            % Восстанавливаем оба стека из надёжного словаря ps-assert
+            ps-assert /saved-ostack get restore-ostack
+            ps-assert /saved-dstack get restore-dstack
+
+            actual-err exp-err eq actual-cmd exp-cmd eq and {
+                prefix true
+            } {
+                [
+                    prefix
+                    (Expected /) exp-err any-to-string
+                    ( in /) exp-cmd any-to-string
+                    (, got /) actual-err any-to-string
+                    ( in /) actual-cmd any-to-string
+                ] () join
+                false
+            } ifelse
+        } {
+            % Ошибка вообще не возникла: восстанавливаем стеки из ps-assert
+            ps-assert /saved-ostack get restore-ostack
+            ps-assert /saved-dstack get restore-dstack
+
+            [
+                prefix
+                (Expected /) exp-err any-to-string
+                ( in /) exp-cmd any-to-string
+                (, but no error was thrown)
+            ] () join
+            false
+        } ifelse
+    end
+
+    % Передаём [ (Заголовок) (Итоговое сообщение) bool ] в стандартный assert
+    assert
+} def
+
+%[Title, ident]
 /describe {
+	/title-index title-index 1 add def
 	exch
-	white cprint () =
 	1 dict begin
-		level add /level exch def
+		/title-prefix title-prefix title-index int-to-string str-concat (.) str-concat def
+		ident title-prefix ( ) str-concat exch str-concat white cprint () =
+		/title-index 0 def
+		title-level add /title-level exch def
 		currentdict
 	end
 } def
 
-
-(Title) 2 describe begin
-(Title) (error) true assert
-(Equal) () 1 2 equal
-(Equal) () 1 1 equal
 end
-
+def

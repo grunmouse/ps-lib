@@ -1,0 +1,156 @@
+(../) (assert.ps) steal
+
+
+ps-assert begin
+
+	%[array]
+	/compare-stack {
+		true exch
+		%[ok, arr]
+		dup length 1 sub -1 0 
+		{
+			%[ok, arr, i]
+			1 index exch get
+			%[ok, arr, value]
+			4 -1 roll
+			%[ok, arr, value, stack-item]
+			eq
+			%[ok, arr, compare-result]
+			3 -1 roll
+			%[arr, compare-result, ok]
+			and
+			%[arr, ok]
+			exch
+			%[ok, arr]
+		} for
+	} def
+
+    (Сохранение и восстановление стеков (ostack и dstack)) 1 describe begin
+
+        % =========================================================
+        % 1. Тесты стека операндов (save-ostack / restore-ostack)
+        % =========================================================
+        (Стек операндов: save-ostack и restore-ostack) 1 describe begin
+
+            clear
+            save-ostack
+            %На стеке должен лежать только один пустой массив []
+            count 1 eq exch length 0 eq and 
+            (save-ostack на пустом стеке возвращает пустой массив и не портит стек)
+            (Ожидался пустой массив:)
+			3 -1 roll
+			assert
+
+            clear
+            10 (hello) /sym true
+            save-ostack
+            % Проверяем, что снимок содержит [ 10 (hello) /sym true ]
+            (save-ostack неразрушающе копирует стек в правильном порядке (дно -> вершина))
+            (Неверный снимок стека:)
+            [ 10 (hello) /sym true ] 
+			4 -1 roll
+			array-equal
+			
+            clear
+            100 200 300
+            save-ostack /snap exch def
+            % Портим стек: очищаем и кладём мусор
+            clear (garbage) 999 [ 1 2 ]
+            snap restore-ostack
+            % Упаковываем восстановленный стек в массив для проверки
+            count array astore
+            (restore-ostack уничтожает текущие данные на стеке и восстанавливает из снимка)
+            (Стек восстановлен неверно:)
+            [ 100 200 300 ] 
+			4 -1 roll
+			array-equal
+
+            clear
+            1 2 3 4 5
+            [ ] restore-ostack
+            count 
+            (restore-ostack в пустое состояние (из пустого массива) полностью очищает стек)
+            (Стек должен стать пустым:)
+			0
+			4 -1 roll
+			equal
+
+            clear
+            10 20 2 packedarray restore-ostack
+            count array astore
+            (restore-ostack работает и с packedarray)
+            (Packedarray должен поддерживаться:)
+            [ 10 20 ] 
+			4 -1 roll
+			array-equal
+
+            % (restore-ostack без аргументов бросает stackunderflow)
+            % (Проверка stackunderflow: )
+            % /stackunderflow /restore-ostack { clear restore-ostack } throw
+
+            % (restore-ostack с не-массивом бросает typecheck)
+            % (Проверка typecheck: )
+            % /typecheck /restore-ostack { 12345 restore-ostack } throw
+
+        end
+
+        % =========================================================
+        % 2. Тесты стека словарей (save-dstack / restore-dstack)
+        % =========================================================
+        (Стек словарей: save-dstack и restore-dstack) 1 describe begin
+
+            (save-dstack не меняет глубину стека словарей и включает currentdict)
+            (Стек словарей изменился при сохранении:)
+            countdictstack /d-before exch def
+            save-dstack /dsnap exch def
+            d-before countdictstack equal
+			
+            (Верхний элемент снимка равен текущему словарю)
+			(Снимок неверный)
+            dsnap dup length 1 sub get currentdict eq 
+			assert
+
+            (restore-dstack убирает лишние открытые словари)
+            (Лишние словари не были закрыты:)
+            save-dstack /dsnap exch def
+            countdictstack /d-expected exch def
+            % Открываем 3 временных словаря с мусорными переменными
+            << /leak 1 >> begin
+            << /leak 2 >> begin
+            << /leak 3 >> begin
+            dsnap restore-dstack
+            d-expected countdictstack eq
+            % Проверяем, что переменная /leak недоступна
+            /leak not-where 
+			and
+			assert
+			
+            (restore-dstack восстанавливает контекст даже после полного cleardictstack)
+            (Контекст словарей не восстановлен после cleardictstack:)
+            % Создаём уникальный маркер в текущем словаре describe
+            /marker_secret 777 def
+            save-dstack /dsnap exch def
+			dsnap
+            % Имитируем катастрофу: сбрасываем стек словарей до системного минимума
+            cleardictstack
+			restore-dstack 
+            % Проверяем, что marker_secret снова виден в текущей области видимости
+            777 marker_secret equal
+
+            % (restore-dstack без аргументов бросает stackunderflow)
+            % (Проверка stackunderflow: )
+            % /stackunderflow /restore-dstack { restore-dstack } throw
+
+            % (restore-dstack с не-массивом бросает typecheck)
+            % (Проверка typecheck: )
+            % /typecheck /restore-dstack { (not-an-array) restore-dstack } throw
+
+            % (restore-dstack с массивом, содержащим не-словарь, бросает typecheck)
+            % (Проверка элементов массива: )
+            % /typecheck /restore-dstack { [ systemdict 123 ] restore-dstack } throw
+
+        end
+
+    end
+
+end

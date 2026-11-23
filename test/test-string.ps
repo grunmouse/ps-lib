@@ -1,0 +1,96 @@
+(../) (assert.ps) steal
+
+
+ps-assert begin
+(Тестирование строковой библиотеки и утилит) 1 describe begin
+
+    (Тест str-concat и числовых конвертаций) 1 describe begin
+        % Тест конкатенации строк
+        (str-concat: слияние двух строк) (Ошибка слияния:) 
+        (HelloWorld) (Hello) (World) str-concat equal
+        
+        % Тест int-to-string
+        (int-to-string: целое число) (Неверный перевод:) 
+        (42) 42 int-to-string equal
+        
+        % Тесты real-to-string (с отсечением дробной части, если .0)
+        (real-to-string: с точкой) (Ожидалась дробь:) 
+        (3.14) 3.14 real-to-string equal
+        
+        (real-to-string: целое вещественное) (Дробная часть .0 не отсеклась:) 
+        (5) 5.0 real-to-string equal
+        
+        % Тест bool-to-string
+        (bool-to-string: true) (Ожидалось TRUE:) 
+        (TRUE) true bool-to-string equal
+        
+        (bool-to-string: false) (Ожидалось FALSE:) 
+        (FALSE) false bool-to-string equal
+    end
+
+    (Тест any-to-string для сложных типов) 1 describe begin
+        % Базовые литералы
+        (any-to-string: имя) (Неверный вывод имени:) 
+        (myname) /myname any-to-string equal
+        
+        (any-to-string: оператор) (Неверный вывод оператора:) 
+        (add) /add load any-to-string equal
+        
+        (any-to-string: null) (Неверный вывод null:) 
+        (NULL) null any-to-string equal
+        
+        % Проверка массивов (литеральных)
+        (any-to-string: массив чисел) (Неверное форматирование массива:) 
+        ([1 2 3 ]) [1 2 3] any-to-string equal
+        
+        % Проверка исполняемых массивов (функций)
+        (any-to-string: исполняемый массив) (Ожидалось слово function:) 
+        (function) { dup mul } any-to-string equal
+        
+        % Неподдерживаемый тип (например, словарь)
+        (any-to-string: обработка неизвестного типа) (Шаблон Type ... сломан:) 
+        (Type dicttype) 2 dict any-to-string equal
+    end
+
+    (Тест split) 1 describe begin
+        % Разбиение по пустому делителю (посимвольно)
+        % Ожидаем массив строк [ (A) (B) (C) ]
+        (split: пустой делитель) (Посимвольный split сломан:)
+        [(A) (B) (C)]
+        (ABC) () split
+        array-equal
+        
+        % Разбиение по строке-делителю
+        % Ожидаем массив строк [ (one) (two) (three) ]
+        (split: текстовый делитель) (Разбиение по запятой сломано:)
+        [(one) (two) (three)]
+        (one,two,three) (,) split
+        array-equal
+        
+        % Делитель не найден в строке
+        (split: делитель отсутствует) (Должен вернуть массив с одной строкой:)
+        [(hello)]
+        (hello) (xyz) split
+        array-equal
+    end
+
+    (Тест join) 1 describe begin
+        % Объединение массива строк с разделителем
+        /test-arr 3 array dup 0 (a) put dup 1 (b) put dup 2 (c) put def
+        
+        (join: стандартное объединение) (Ошибка сборки строки:)
+        (a, b, c) test-arr (, ) join
+        equal
+        
+        % Объединение пустого массива
+        (join: пустой массив) (Должна вернуться пустая строка:)
+        () 0 array (,-) join
+        equal
+        
+        % Интеграционный тест: split -> join
+        (Интеграция: split и join вместе) (Строка деградировала при цикле:)
+        (1.2.3.4) (1.2.3.4) (.) split (.) join equal
+    end
+
+end
+end

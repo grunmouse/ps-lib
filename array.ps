@@ -14,8 +14,6 @@
 
 %[arr]
 /dup-array {
-	dup
-	%[arr, arr]
 	dup length array
 	%[arr, newarr]
 	copy
@@ -70,3 +68,47 @@
 	end
 } def
 %[arr]
+
+%[{array|string}source, value]
+/_indexOf {
+	0 dict begin
+		/value exch def
+		/arr exch def
+		arr type /stringtype eq
+		{
+			arr value search
+			{
+				length
+				3 1 roll
+				pop pop
+			}
+			{
+				pop
+				-1
+			}
+			ifelse
+		}
+		{
+			/result -1 def
+			0 1 arr length 1 sub
+			{
+				/i exch def
+				arr i get value eq
+				{
+					/result i def
+					exit
+				}
+				if
+			}
+			for
+			result
+		}
+		ifelse
+	end
+} bind def
+%[int]
+
+/_includes {
+	_indexOf -1 gt
+} def
+

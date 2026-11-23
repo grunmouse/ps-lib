@@ -1,0 +1,51 @@
+handleerror	Called to report error information
+
+Имена ошибок
+configurationerror	setpagedevice or setdevparams request cannot be satisfied
+dictfull	No more room in dictionary
+dictstackoverflow	Too many begin operators
+dictstackunderflow	Too many end operators
+execstackoverflow	Executive stack nesting too deep
+interrupt	External interrupt request (for example, Control-C)
+invalidaccess	Attempt to violate access attribute 
+invalidexit	exit not in loop
+invalidfileaccess	Unacceptable access string
+invalidfont	Invalid Font resource name or font or CIDFont dictionary
+invalidrestore	Improper restore
+ioerror	Input/output error
+limitcheck	Implementation limit exceeded
+nocurrentpoint	Current point undefined
+rangecheck	Operand out of bounds
+stackoverflow	Operand stack overflow
+stackunderflow	Operand stack underflow
+syntaxerror	PostScript language syntax error
+timeout	Time limit exceeded
+typecheck	Operand of wrong type
+undefined	Name not known
+undefinedfilename	File not found
+undefinedresource	Resource instance not found
+undefinedresult	Overflow, underflow, or meaningless result
+unmatchedmark	Expected mark not on stack
+unregistered	Internal error
+VMerror	Virtual memory exhausted
+
+
+Ошибки сигнатуры функции
+• stackunderflow. Используется в начале процедуры, если в стеке операндов меньше элементов, чем требуется вашей функции. Проверка обычно выполняется с помощью count.
+• typecheck. Вызывается, если аргумент в стеке имеет неверный тип. Например, процедура ожидает массив (arraytype), а передается число (integertype).
+• rangecheck. Применяется, когда тип данных верный, но значение выходит за допустимые пределы. Сюда также относится передача пустого массива или строки, если процедура требует непустых данных.
+• unmatchedmark. Полезно, если ваша процедура принимает переменное количество аргументов до символа метки \[ (mark) и не находит эту метку в стеке через counttomark.
+
+Пробрасываемые ошибки
+• undefinedfilename. Файл не найден (например, при поиске конфига или шаблона по переданному пути).
+• invalidfileaccess. Неверно указаны права доступа к файлу (например, попытка записи в файл, открытый 
+• ioerror. Физическая ошибка чтения/записи, обрыв потока или поврежденный формат данных при чтении.
+• syntaxerror. Актуально, если ваша оболочка считывает внешний файл как PostScript-код (через run или token), а внутри файла оказывается синтаксическая ошибка.
+• invalidfont. Вы пишете обертку для подбора или масштабирования шрифта, и базовая findfont не может загрузить поврежденный файл шрифта.
+• undefinedresource. Ваша процедура ищет пользовательский ресурс (цветовой профиль, форму, паттерн) через findresource, но он отсутствует.
+• configurationerror. Вы создали удобную обертку для настройки размеров бумаги или лотков принтера поверх setpagedevice, но устройство отклонило параметры.
+
+• typecheck и rangecheck. Вместо десятка ручных проверок в начале обёртки можно дать отработать внутренним операторам, перехватить ошибку и выбросить её от имени обёртки.
+• undefined. Обёртка ищет параметры в словаре пользователя, и какого-то ключа не хватает.
+• invalidaccess. Обёртка пытается модифицировать переданный пользователем массив или словарь, который оказался защищён (readonly).
+• undefinedresult. Внутри математической обёртки произошло переполнение или деление на ноль.

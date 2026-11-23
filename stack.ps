@@ -12,3 +12,30 @@
 	end
 } def
 %[...items-after-fun]
+
+% save-ostack: сохраняет весь стек операндов в массив, не изменяя сам стек
+% Сигнатура: [ elem_1 ... elem_N -> elem_1 ... elem_N [elem_1 ... elem_N] ]
+/save-ostack {
+    count array astore
+    dup aload pop
+    count -1 roll
+} def
+
+% restore-ostack: очищает стек операндов и полностью заменяет его элементами из массива
+% Сигнатура: [ any... [elem_1 ... elem_N] -> elem_1 ... elem_N ]
+/restore-ostack {
+    count 1 lt {
+        /restore-ostack errordict /stackunderflow get exec
+    } if
+	%dup ==
+    dup type 
+	dup /arraytype eq exch /packedarraytype eq or not {
+        /restore-ostack errordict /typecheck get exec
+    } if
+
+    1 dict begin
+        /snap exch def
+        clear
+        snap aload pop
+    end
+} def

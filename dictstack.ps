@@ -1,0 +1,32 @@
+% save-dstack: сохраняет текущий стек словарей в массив, не изменяя сам стек
+% Сигнатура: [ -> [systemdict globaldict userdict ... currentdict] ]
+/save-dstack {
+    countdictstack array dictstack
+} bind def
+
+% restore-dstack: сбрасывает пользовательские словари и восстанавливает стек словарей из массива
+% Сигнатура: [ [systemdict ... dict_N] -> - ]
+/restore-dstack {
+    count 1 lt {
+        /restore-dstack errordict /stackunderflow get exec
+    } if
+    dup type dup /arraytype eq exch /packedarraytype eq or not {
+        /restore-dstack errordict /typecheck get exec
+    } if
+
+    % Проверяем, что все элементы в массиве являются словарями
+    dup {
+        type /dicttype eq not {
+            /restore-dstack errordict /typecheck get exec
+        } if
+    } forall
+
+    % Сбрасываем стек словарей до системного минимума (обычно 3 словаря: system, global, user)
+    cleardictstack
+
+    % Накатываем словари из снимка с индекса countdictstack до конца массива
+    countdictstack 1 2 index length 1 sub {
+        1 index exch get begin
+    } for
+    pop
+} bind def

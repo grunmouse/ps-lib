@@ -1,0 +1,83 @@
+(../) (assert.ps) steal
+ps-assert begin
+(Тестирование утилит преобразования типов) 1 describe begin
+
+    (Тест safetype и isnumber) 1 describe begin
+        clear
+        
+        % safetype на пустом стеке возвращает тип /nulltype
+		safetype
+        (safetype на пустом стеке) (Ожидался nulltype) 
+        /nulltype 
+		4 -1 roll
+		equal
+        
+        % safetype с элементом возвращает его тип
+        5.0
+		safetype
+        (safetype для вещественного числа) (Ожидался realtype)
+        /realtype
+		4 -1 roll
+		equal
+        
+        % Проверяем, что safetype сохранил исходный элемент 5.0 на стеке
+        (safetype не портит стек) (Элемент на стеке был изменен или удален)
+        5.0 
+		4 -1 roll
+		equal
+        
+        % Проверка флагов через assert (аргумент — готовое булево значение)
+        10 isnumber
+		(isnumber для integer) (Ожидалось true) 
+		3 -1 roll
+		assert
+		(isnumber оставил число в стеке) (В стеке не то значение) 10
+		4 -1 roll
+		equal
+
+		5.5 isnumber 
+        (isnumber для real) (Ожидалось true) 
+		3 -1 roll
+		assert
+		pop
+		
+		(stroka) isnumber not 
+        (isnumber для string) (Ожидалось false) 
+		3 -1 roll
+		assert
+		pop
+		
+    end
+
+    (Тест intcvn и anycvn) 1 describe begin
+        (intcvn для integer) (Неверное имя:) /123 123 intcvn equal
+        (intcvn для real) (Неверное имя:) /5.5 5.5 intcvn equal
+        
+        (anycvn для stringtype) (Ошибка конвертации:) /test (test) anycvn equal
+        (anycvn для nametype) (Ошибка конвертации:) /test /test anycvn equal
+        (anycvn для integertype) (Ошибка конвертации:) /100 100 anycvn equal
+        (anycvn для realtype) (Ошибка конвертации:) /3.14 3.14 anycvn equal
+    end
+    (Тест to-unar-function) 1 describe begin
+        /test-proc { dup mul } def
+        
+        % Сравниваем две процедуры
+        (to-unar-function для cvx) (Процедура изменилась:)
+        /test-proc load /test-proc load to-unar-function equal
+        
+        /const-func 5.0 to-unar-function def
+        
+        % Проверяем булев флаг xcheck
+        (to-unar-function делает объект cvx) (Флаг xcheck равен false)
+        /const-func load xcheck assert
+        
+	
+        % Сравниваем возвращаемое значение функции с ожидаемой константой
+        (Унарная функция замещает аргумент константой) (Результат вызова не равен 5.0:)
+        5.0 1 const-func 
+		equal
+		pstack
+    end
+
+end
+end

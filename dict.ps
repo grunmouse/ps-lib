@@ -1,4 +1,9 @@
 
+/not-where {
+	where {pop false} { true } ifelse
+} bind def
+
+
 %[{array|string|dict}source]
 /invert {
 	{
@@ -9,14 +14,6 @@
 } def
 %[dict]
 
-%Берёт значение из словаря, если оно там есть, и кладёт в стек 0, если нет
-%[dict, key]
-/safeGet {
-	2 copy known not
-	{pop pop 0}
-	{get}
-	ifelse
-} def
 
 %Принимает массив ключей и словарь, возвращает массив значений словаря
 %[array, dict]

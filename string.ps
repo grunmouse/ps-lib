@@ -9,7 +9,7 @@
 		c a length b putinterval
 		c
 	end
-} def
+} bind def
 
 /int-to-string  { 40 string cvs } def
 
@@ -20,30 +20,38 @@
 		cvi
 	} if
 	40 string cvs
-} def
+} bind def
 
-/name-to-string { 100 string cvs} def
+/name-to-string { 100 string cvs} bind def
 
-/bool-to-string {{(TRUE)}{(FALSE)}ifelse} def
+/bool-to-string {{(TRUE)}{(FALSE)}ifelse} bind def
+
+    
 
 /any-to-string {
 	dup type <<
 		/integertype {int-to-string}
 		/realtype {real-to-string}
 		/nametype {name-to-string}
-		/operatortype {name-to-string}
+		/operatortype {100 string cvs}
 		/stringtype {}
 		/booleantype {bool-to-string}
 		/nulltype {pop (NULL) }
 		/arraytype {
+
 			dup xcheck
 			{
 				pop
 				(function)
 			}
 			{
-				pop
-				(array)
+				([) exch { 
+					any-to-string 
+					str-concat 
+					( ) 
+					str-concat 
+				} 
+				forall (]) str-concat
 			}
 			ifelse
 		}
