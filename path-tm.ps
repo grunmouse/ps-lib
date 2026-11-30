@@ -1,0 +1,251 @@
+
+/path-tm 0 dict def
+
+path-tm begin
+/States <<
+	/START <<
+		/POINT { /LEADPOINT1 1 false }
+		/SLASH { /LEADSLASH 1 false }
+		/ANY { /NAME 1 false }
+	>>
+	
+	/LEADPOINT1 <<
+		/SLASH { /ERASELEAD1 -1 true }
+		/FIN { /ERASELEAD1 -1 true }
+		/POINT { /LEADPOINT2 1 false }
+		/ANY { /NAME 1 false }
+	>>
+	
+	/ERASELEAD1 <<
+		/POINT { /START 1 true }
+	>>
+	
+	/LEADPOINT2 <<
+		/SLASH { /LEADSLASH 1 false }
+		/POINT { /NAME 1 false }
+		/ANY { /NAME 1 false }
+	>>
+	
+	/LEADSLASH <<
+		/SLASH { /LEADSLASH 1 true }
+		/POINT { /LEADPOINT1 1 false }
+		/ANY { /NAME 1 false }
+	>>
+	
+	/NAME <<
+		/SLASH { /FIND 1 false }
+		/POINT { /NAME 1 false }
+		/ANY { /NAME 1 false }
+	>>
+
+	/FIND <<
+		/SLASH { /FIND 1 true }
+		/POINT { /POINT1 1 false }
+		/ANY { /NAME 1 false }
+	>>
+	
+	/POINT1 <<
+		/SLASH { /ERASE1 -1 true }
+		/FIN { /ERASE1 -1 true }
+		/POINT { /POINT2 1 false }
+		/ANY { /NAME 1 false }
+	>>
+	
+	/ERASE1 <<
+		/SLASH { /FIND 1 false }
+		/POINT { /ERASE1 -1 true }
+	>>
+	
+	/POINT2 <<
+		/SLASH { /ERASE2 -1 true }
+		/FIN { /ERASE2 -1 true }
+		/POINT { /NAME 1 false }
+		/ANY { /NAME 1 false }
+	>>
+	
+	/ERASE2 <<
+		/SLASH { /ERASE3 -1 true }
+		/POINT { /ERASE2 -1 true }
+	>>
+
+	/ERASE3 <<
+		/SLASH { /FIND 1 false }
+		/POINT { /ERASE3 -1 true }
+		/ANY { /ERASE3 -1 true }
+	>>
+	
+	
+
+>> def
+
+
+	/EMPTY 0 def
+	/POINT 46 def
+	/SLASH 47 def
+	/BACKSLASH 92 def
+
+
+	
+
+% int - код символа
+/classSymbol {
+	1 dict begin
+		/currentSymbol exch def
+		
+		currentSymbol EMPTY eq {
+			/EMPTY
+		} 
+		{
+			currentSymbol POINT eq {
+				/POINT
+			}
+			{
+				currentSymbol SLASH eq
+				currentSymbol BACKSLASH eq
+				or
+				{
+					/SLASH
+				}
+				{
+					/ANY
+				}
+				ifelse
+				
+			}
+			ifelse
+		}
+		ifelse
+
+	end
+} def
+
+
+/printRibbon {
+	0 dict begin 
+		/str exch def
+		
+		/view str length string def
+		
+		0 1 str length 1 sub
+		{
+			/i exch def
+			/sym str i get def
+			
+			sym 0 eq {
+				/sym 32 def
+			} if
+			
+			view i sym put
+			
+		}
+		for
+		
+		view print
+	end
+} def
+
+
+/printCarret {
+	0 dict begin 
+		/pos exch def
+		
+		pos { ( ) print } repeat
+		(^) print
+	end
+} def
+
+/debug false def
+
+% stinng
+/tm-normalize-trace {
+	0 dict begin
+		dup length string copy
+		/str exch def
+		/ubound str length 1 sub def
+		
+
+		/state States /START get def
+		
+		
+		/direction 1 def
+		/position 0 def
+		
+		/goStep {
+			debug {
+				str = 
+				position printCarret ()=
+				()=
+			} if
+
+			/position position direction add def
+		} def
+		
+		{
+			position ubound gt {exit} if
+			
+			str position get
+			classSymbol
+			dup
+			/EMPTY eq
+			{
+				pop
+				goStep
+			}
+			{
+				dup /SLASH eq {
+					str position SLASH put
+				} if
+				
+				state exch get exec
+				%newstateName, dire, erase
+				{
+					str position 0 put
+				} if
+				
+				/direction exch def
+				
+				States exch get /state exch def
+				
+				goStep
+				
+			}
+			ifelse
+			
+			position 0 lt {
+				/position 0 def
+				/direction 1 def
+				/state States /START get def
+			} if
+			
+			position ubound gt {
+				state /FIN known
+				{
+					state /FIN get exec
+					pop
+					/direction exch def
+					States exch get /state exch def
+					
+					direction 0 ge { exit} if
+					
+					goStep
+				}
+				{
+					exit
+				}
+				ifelse
+			} if
+		}
+		loop
+		
+		str strip-nulls
+	end
+} def
+
+end
+
+/normalize-path {
+	path-tm begin
+		tm-normalize-trace
+	end
+} def
+

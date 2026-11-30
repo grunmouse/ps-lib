@@ -1,6 +1,8 @@
 
+/ps-assert declare-package
 (index.ps) stealfile
 /ps-package-assert (1.0.0) def
+
 
 /ps-assert 0 dict dup begin
 
@@ -20,9 +22,10 @@
 /bold    (\033[1m) def
 /reset   (\033[0m) def
 
-/checkmark (\342\210\232) def 
+/checkmark (\342\210\232) def % Маркер пройденной проверки
+/crossmark ( ) def % Маркер проваленной проверки
 /beep (\342\200\242) def  
-/crossmark ( ) def  
+
 %systemdict /pstack get ==
 userdict /pstack [/cyan load /print cvx /systemdict cvx /pstack /get cvx /exec cvx /reset load /print cvx] cvx bind put
 

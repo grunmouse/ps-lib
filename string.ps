@@ -149,3 +149,37 @@
 		result
 	end
 } def
+
+% Удаляет все нулевые символы (\000) из строки, возвращая новую строку
+% Вход на стеке: [ str ]
+% Выход на стеке: [ new_str ]
+/strip-nulls {
+	1 dict begin
+		% Выделяем буфер максимальной возможной длины (как исходная строка)
+		dup length string /buf exch def
+		/pos 0 def
+
+		{
+			% Ищем первый нулевой байт: [ ... остаток ] (\000) search
+			(\000) search
+			{
+				% Найдено: на стеке [ post match pre ]
+				% Копируем pre в буфер со смещением pos
+				buf pos 2 index putinterval
+				length /pos exch pos add def
+				pop % удаляем match (\000), на стеке остаётся post для следующей итерации
+			}
+			{
+				% Нулей больше нет: на стеке [ остаток ]
+				buf pos 2 index putinterval
+				length /pos exch pos add def
+				exit
+			}
+			ifelse
+		} loop
+
+		% Возвращаем срез буфера фактической длины [0 .. pos)
+		buf 0 pos getinterval
+	end
+} def
+

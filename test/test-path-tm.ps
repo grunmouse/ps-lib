@@ -1,0 +1,86 @@
+(../../ps-lib/) (assert.ps) steal
+(../) (index.ps) steal
+
+ps-assert begin
+(Тестирование нормализации путей на машине Тьюринга) 1 describe begin
+
+    (Тест вспомогательной функции classSymbol) 1 describe begin
+		path-tm begin
+        (classSymbol: нулевой символ -> /EMPTY) (Неверный класс:)
+        /EMPTY 0 classSymbol equal
+
+        (classSymbol: точка (46) -> /POINT) (Неверный класс:)
+        /POINT 46 classSymbol equal
+
+        (classSymbol: прямой слэш (47) -> /SLASH) (Неверный класс:)
+        /SLASH 47 classSymbol equal
+
+        (classSymbol: обратный слэш (92) -> /SLASH) (Неверный класс:)
+        /SLASH 92 classSymbol equal
+
+        (classSymbol: обычный символ 'a' (97) -> /ANY) (Неверный класс:)
+        /ANY 97 classSymbol equal
+		
+		end
+    end
+
+    (Тест базовых переходов и схлопывания слэшей) 1 describe begin
+        (Обычный путь без изменений) (Путь искажён:)
+        (a/b/c.ps) (a/b/c.ps) normalize-path equal
+
+        (Множественные слэши в начале и середине) (Слэши не схлопнуты:)
+        (/a/b/c.ps) (///a//b///c.ps) normalize-path equal
+
+        (Смешанные прямые и обратные слэши) (Обратные слэши не обработаны:)
+        (a/b/c.ps) (a\\b\\\\c.ps) normalize-path equal
+
+        (Точки внутри имён файлов и папок не удаляются) (Повреждено имя файла:)
+        (a.b/..hidden/.config/file..ps) (a.b/..hidden/.config/file..ps) normalize-path equal
+    end
+
+    (Тест навигации по точкам (.) и (..)) 1 describe begin
+        (Удаление текущих директорий ./ в начале и середине) (Точки не удалены:)
+        (a/b/c.ps) (./a/./b/./c.ps) normalize-path equal
+
+        (Подъём на уровень вверх через ../) (Неверный откат сегмента:)
+        (a/c.ps) (a/b/../c.ps) normalize-path equal
+
+        (Последовательный подъём на два уровня ../../) (Ошибка двойного отката:)
+        (a/d.ps) (a/b/c/../../d.ps) normalize-path equal
+
+        (Ведущие ../ в относительном пути сохраняются) (Потеряны ведущие ../:)
+        (../../a/c.ps) (../../a/b/../c.ps) normalize-path equal
+
+        (Смешанный пример с ведущими .., текущими . и двойными слэшами) (Ошибка комплексной нормализации:)
+        (../a/c/d/e.ps) (../a/b/../c/./d//e.ps) normalize-path equal
+    end
+
+    (Тест граничных случаев и переполнения корня) 1 describe begin
+
+        (Полное схлопывание относительного пути a/b/../../c -> c) (Ошибка возврата в начало:)
+        (c.ps) (a/b/../../c.ps) normalize-path equal
+
+        (Путь из одного корневого слэша) (Повреждён корень:)
+        (/) (///) normalize-path equal
+
+        (Пустая строка) (Ошибка на пустой строке:)
+        () () normalize-path equal
+
+        (Завершение пути на /.. без закрывающего слэша) (Хвост /.. не обработан:)
+        (a/) (a/b/..) normalize-path equal
+
+        (Завершение пути на /. без закрывающего слэша) (Хвост /. не обработан:)
+        (a/b/) (a/b/.) normalize-path equal
+    end
+
+    (Тест побочных эффектов памяти) 1 describe begin
+        (Исходная строка не должна мутироваться при нормализации) (Строка испорчена нулями:)
+        1 dict begin
+            /orig (a/b/../c.ps) def
+            orig normalize-path pop
+            (a/b/../c.ps) orig equal
+        end
+    end
+
+end
+end

@@ -1,0 +1,189 @@
+
+%path
+/_strip_path {
+	0 dict begin
+		/path exch def
+		/first 0 def
+		/last path length 1 sub def
+		
+		first 1 last 
+		{
+			dup
+			path exch get
+			dup
+			47 eq
+			exch
+			33 lt
+			or
+			{
+				pop
+			}
+			{
+				/first exch def
+				exit
+			}
+			ifelse
+		}
+		for
+
+		last -1 first
+		{
+			dup
+			path exch get
+			dup
+			47 eq
+			exch
+			33 lt
+			or
+			{
+				pop
+			}
+			{
+				/last exch def
+				exit
+			}
+			ifelse
+		}
+		for
+		
+		path first last first sub 1 add getinterval
+	end
+} def
+
+%path
+/_lstrip_path {
+	0 dict begin
+		/path exch def
+		/first 0 def
+		/last path length 1 sub def
+		
+		first 1 last 
+		{
+			dup
+			path exch get
+			dup
+			47 eq
+			exch
+			33 lt
+			or
+			{
+				pop
+			}
+			{
+				/first exch def
+				exit
+			}
+			ifelse
+		}
+		for
+
+		path first last first sub 1 add getinterval
+	end
+} def
+
+%path
+/_rstrip_path {
+	0 dict begin
+		/path exch def
+		/first 0 def
+		/last path length 1 sub def
+		
+		last -1 first
+		{
+			dup
+			path exch get
+			dup
+			47 eq
+			exch
+			33 lt
+			or
+			{
+				pop
+			}
+			{
+				/last exch def
+				exit
+			}
+			ifelse
+		}
+		for
+		
+		path first last first sub 1 add getinterval
+	end
+} def
+
+%[a, b]
+/concat_path {
+	0 dict begin
+		/b exch _lstrip_path def
+		/a exch _rstrip_path def
+		
+		a _strip_path (.) eq 
+		{
+			b
+		}
+		{
+			b _strip_path (.) eq
+			{
+				a
+			}
+			{
+				/result a length b length add 1 add string def
+				/pos 0 def
+				result pos a putinterval
+				/pos a length def
+				result pos (/) putinterval
+				/pos pos 1 add def
+				result pos b putinterval
+				
+				result
+			}
+			ifelse
+		}
+		ifelse
+	end
+} def
+
+/is-root {
+	0 dict begin
+		/path exch def
+		/ppath (../) path concat_path def
+		path print (  <>  ) print ppath print (  --->  ) print
+		
+		path status
+		{
+			4 array astore
+			/st exch def
+			
+			ppath status 
+			{
+				4 array astore
+				/pst exch def
+				
+				true
+				0 1 3
+				{
+					%[i]
+					/i exch def
+					st i get
+					pst i get
+					eq
+					and
+				}
+				for
+			}
+			{
+				true
+			}
+			ifelse
+			
+		} 
+		{
+			path /is-root cvx /undefinedfilename signalerror
+		}
+		ifelse
+	end
+} def
+
+
+

@@ -1,0 +1,41 @@
+% proc1 proc2 -> bool
+/proc-eq {
+  2 dict begin
+  /b exch def
+  /a exch def
+
+  % 1. Сначала пробуем быстрое ссылочное сравнение
+  /a load /b load eq {
+    true
+  } {
+    % 2. Проверяем атрибуты исполняемости (xcheck): { 1 2 } не должно быть равно [ 1 2 ]
+    /a load xcheck /b load xcheck ne {
+      false
+    } {
+      % 3. Проверяем, являются ли оба объекта массивами (обычными или packed)
+      /a load type dup /arraytype eq exch /packedarraytype eq or
+      /b load type dup /arraytype eq exch /packedarraytype eq or
+      and {
+        % 4. Сравниваем длины массивов
+        /a load length /b load length ne {
+          false
+        } {
+          % 5. Поэлементный рекурсивный обход
+          true % аккумулятор результата на стеке
+          0 1 /a load length 1 sub {
+            /i exch def
+            /a load i get
+            /b load i get
+            proc-eq not {
+              pop false exit % если хоть один элемент не совпал — прерываем цикл
+            } if
+          } for
+        } ifelse
+      } {
+        % 6. Если это не массивы (числа, имена, операторы, строки) — сравниваем через eq
+        /a load /b load eq
+      } ifelse
+    } ifelse
+  } ifelse
+  end
+} bind def
