@@ -3,6 +3,18 @@
 	where {pop false} { true } ifelse
 } bind def
 
+% Меняет местами значения двух ключей в текущем словаре
+% Вход: [ /A /B ]
+/swap {
+	2 copy        % [ /A /B /A /B ]
+	load          % [ /A /B /A valB ]
+	exch          % [ /A /B valB /A ]
+	load          % [ /A /B valB valA ]
+	3 1 roll      % [ /A valA /B valB ]
+	def           % [ /A valA ] (записали valB в /B)
+	def           % [ ]         (записали valA в /A)
+} def
+
 
 %[{array|string|dict}source]
 /invert {
